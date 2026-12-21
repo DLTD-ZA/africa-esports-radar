@@ -1,5 +1,14 @@
 # `flare/` — FlareSolverr + Cloudflare-Tunnel stack
 
+> **Auth note (Dec 2026):** `api/_lib/aggregate.js` authenticates with
+> Cloudflare Access service-token headers (`CF-Access-Client-Id` /
+> `CF-Access-Client-Secret`), not the Bearer token that `proxy.mjs` below
+> checks, so the live setup appears to use Cloudflare Access in front of the
+> tunnel. If you
+> rebuild the stack, either put a Cloudflare Access application with a service
+> token in front of `flare.dkhome.web.za`, or switch the code to send
+> `Authorization: Bearer …`.
+
 Cloudflare-bypass scraper for aer-feeds, hosted on an Unraid server at home.
 Exposed publicly at `https://flare.dkhome.web.za` via Cloudflare Tunnel, with
 a Bearer-token check in front so casual scanners can't use it.

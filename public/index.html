@@ -90,12 +90,36 @@
       </div>
     </main>
 
+    <section class="health" id="health" hidden>
+      <details>
+        <summary>
+          <span class="footer-label">SOURCE HEALTH · </span>
+          <span id="health-summary">—</span>
+        </summary>
+        <table class="health-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Platform</th>
+              <th>Status</th>
+              <th>In feed</th>
+              <th>Shown</th>
+              <th>Newest in feed</th>
+            </tr>
+          </thead>
+          <tbody id="health-rows"></tbody>
+        </table>
+      </details>
+    </section>
+
     <footer class="footer">
       <div class="footer-inner">
         <p>
           <span class="footer-label">SIGNAL · </span>
-          Built as a static aggregator. Source health visible in
-          <a href="/api/feeds" target="_blank" rel="noopener">/api/feeds</a>.
+          Built as a static aggregator. Raw data in
+          <a href="/api/feeds" target="_blank" rel="noopener">/api/feeds</a>,
+          monitoring in
+          <a href="/api/health" target="_blank" rel="noopener">/api/health</a>.
         </p>
         <p class="footer-meta">
           <span class="footer-label">CACHE · </span>

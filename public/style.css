@@ -586,6 +586,51 @@ a {
   border-color: var(--signal);
 }
 
+/* ───────── SOURCE HEALTH ─────────────────────────────────────────── */
+
+.health {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 32px 24px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.health summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+
+.health-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+
+.health-table th,
+.health-table td {
+  text-align: left;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.health-table th {
+  color: var(--fg-dim);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.health-ok { color: var(--c-results); }
+.health-empty { color: var(--c-news); }
+.health-fail { color: var(--signal); }
+
+.item-via {
+  color: var(--fg-dim);
+}
+
 /* ───────── RESPONSIVE ─────────────────────────────────────────────── */
 
 @media (max-width: 880px) {

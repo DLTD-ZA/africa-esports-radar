@@ -1,6 +1,12 @@
 // ============================================================================
-// Africa Esports Radar — curated source list (v0.6.0)
+// Africa Esports Radar — curated source list (v0.8.0)
 // ============================================================================
+//
+// v0.8.0: added Google News search feeds (SA + pan-African press that has no
+// RSS of its own: EWN, IOL, ITWeb, TechCabal, Pulse, Standard, …) and
+// TechCabal's feed. Stuff SA moved to its main feed (category feed 404s).
+// Dropped Dot Esports (403 from Vercel, almost no Africa coverage).
+// `keywords` may now be a list of lists: one match needed from EACH list.
 //
 // v0.6.0 (Phase 3d): restored 5 Cloudflare-blocked SA news sources via
 // self-hosted FlareSolverr behind a Cloudflare Access service token.
@@ -35,7 +41,8 @@ const AFRICA_KEYWORDS = [
   "ghana", "ghanaian",
   "tunisia", "tunisian",
   "mssa", "mind sports",
-  "carry1st africa cup", "africa cup", "agc 2025", "agc25",
+  "carry1st africa cup", "agc 2025", "agc25", "agc 2026", "agc26",
+  "aces esports", "confederation of african esports",
   "pmgc africa", "pubg mobile africa",
   "free fire africa",
   "rlcs ssa", "sub-saharan africa",
@@ -51,6 +58,8 @@ const ESPORTS_KEYWORDS = [
   "esport", "e-sport",                    // catches esports / e-sports
   "esports tournament", "esports team", "esports league", "esports championship",
   "esports player", "esports fan", "esports event", "esports industry",
+  "esports nations cup", "varsity esports", "mtn shift", "ediski",
+  "red bull kumite", "red bull wings cup", "valza", "rage expo", "rage nation",
   "online qualifier", "lan event", "lan tournament",
   "playoff bracket", "showmatch", "scrim",
   "pro player", "pro team", "shoutcast", "shoutcaster",
@@ -66,7 +75,7 @@ const ESPORTS_KEYWORDS = [
   "pubg", "pmgc",
   "free fire",
   "rocket league", "rlcs",
-  "ea fc", "fc 26", "fc 25", "fc 24", "fifa esports", "fifae",
+  "ea fc", "efootball", "fc 26", "fc 25", "fc 24", "fifa esports", "fifae",
   "apex legends",
   "overwatch league", "overwatch esports",
   "fortnite",
@@ -82,40 +91,37 @@ const ESPORTS_KEYWORDS = [
   "fox gaming", "olympus gaming", "the black lotus",
 ];
 
+// Google News search RSS. Region/locale pinned to South Africa so SA outlets
+// rank first; the query itself decides the topic.
+function googleNews(query, region, filter, name, days = 14) {
+  const q = encodeURIComponent(`${query} when:${days}d`);
+  return {
+    url: `https://news.google.com/rss/search?q=${q}&hl=en-ZA&gl=ZA&ceid=ZA:en`,
+    source: name || `Google News: ${query.replace(/"/g, "")}`,
+    platform: "Web",
+    category: "news",
+    region,
+    games: ["general"],
+    googleNews: true,
+    keywords:
+      filter === "africa+esports" ? [AFRICA_KEYWORDS, ESPORTS_KEYWORDS]
+      : filter === "esports" ? ESPORTS_KEYWORDS
+      : filter === "africa" ? AFRICA_KEYWORDS
+      : undefined,
+  };
+}
+
 const SOURCES = [
-  // ─── SA NEWS (Cloudflare-blocked from Vercel — via FlareSolverr) ───────
-  // Each request takes ~10–28s (Chromium boot + CF challenge solve). Per-source
-  // timeout in feeds.js is 28s, function maxDuration is 30s. Runs in parallel
-  // with all other sources so total wall-clock is still ~28s worst case.
-  { url: "https://www.glitched.online/feed/",
-    source: "Glitched Africa", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.nag.co.za/feed/",
-    source: "NAG (New Age Gaming)", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://mybroadband.co.za/news/gaming/feed",
-    source: "MyBroadband Gaming", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.htxt.co.za/category/gaming/feed/",
-    source: "Hypertext Gaming", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.hltv.org/rss/news",
-    source: "HLTV", platform: "Web",
-    category: "news", region: "global", games: ["cs2"],
-    keywords: AFRICA_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+  // ─── CLOUDFLARE-BLOCKED SA OUTLETS (via Google News site: search) ─────
+  // NAG, MyBroadband, Glitched, Hypertext and HLTV block Vercel. Until Dec
+  // 2026 they went through FlareSolverr on a home server (FLARESOLVERR_SOURCES
+  // below, now unused). Google News indexes them, so a site: search gets their
+  // headlines with no server to run. Credited to the outlet itself.
+  googleNews("site:nag.co.za", "sa", "esports", "NAG (New Age Gaming)"),
+  googleNews("site:glitched.online", "sa", "esports", "Glitched Africa"),
+  googleNews("site:mybroadband.co.za esports OR gaming", "sa", "esports", "MyBroadband Gaming"),
+  googleNews("site:htxt.co.za esports OR gaming", "sa", "esports", "Hypertext Gaming"),
+  { ...googleNews("site:hltv.org Africa OR African OR \"South Africa\"", "global", "africa", "HLTV", 30), games: ["cs2"] },
 
   // ─── SA NEWS & MEDIA (WordPress /feed/) ────────────────────────────────
   // On-topic by name (no filter): Esports Central, Esports Africa News,
@@ -125,8 +131,8 @@ const SOURCES = [
     source: "Esports Central", platform: "Web",
     category: "news", region: "sa", games: ["general"] },
 
-  { url: "https://stuff.co.za/category/gaming/feed/",
-    source: "Stuff SA — Gaming", platform: "Web",
+  { url: "https://stuff.co.za/feed/",
+    source: "Stuff SA", platform: "Web",
     category: "news", region: "sa", games: ["general"],
     keywords: ESPORTS_KEYWORDS },
 
@@ -149,11 +155,6 @@ const SOURCES = [
     keywords: ESPORTS_KEYWORDS },
 
   // ─── INTERNATIONAL ESPORTS MEDIA (Africa-filtered) ─────────────────────
-  { url: "https://dotesports.com/feed",
-    source: "Dot Esports", platform: "Web",
-    category: "news", region: "global", games: ["multiple"],
-    keywords: AFRICA_KEYWORDS },
-
   { url: "https://esportsinsider.com/feed",
     source: "Esports Insider", platform: "Web",
     category: "news", region: "global", games: ["multiple"],
@@ -164,6 +165,53 @@ const SOURCES = [
     category: "news", region: "global", games: ["valorant"],
     keywords: AFRICA_KEYWORDS,
     note: "Valorant news; nginx-hosted (no Cloudflare block from Vercel)" },
+
+  { url: "https://techcabal.com/feed/",
+    source: "TechCabal", platform: "Web",
+    category: "news", region: "africa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS },
+
+  // Evetech's EveZone blog: mostly buying guides, but also monthly SA
+  // tournament market data (CS2, Valorant) and SA esports explainers.
+  { url: "https://evezone.evetech.co.za/rss.xml",
+    source: "EveZone (Evetech)", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS },
+
+  // Varsity Sports (Wix blog): Varsity Esports university league.
+  { url: "https://www.varsitysportssa.com/blog-feed.xml",
+    source: "Varsity Sports SA", platform: "Web",
+    category: "news", region: "sa", games: ["multiple"],
+    keywords: ESPORTS_KEYWORDS },
+
+  // ─── GOOGLE NEWS SEARCH FEEDS ─────────────────────────────────────────
+  // One RSS feed per query. Catches mainstream outlets with no feed of their
+  // own (EWN, IOL, ITWeb, Mail & Guardian, TechCentral, Pulse NG, Standard
+  // Kenya, Capital FM …). Each item is credited to its real publisher; the
+  // query name goes in `via`. `when:14d` keeps results recent.
+  // [query, region, filter]
+  //   filter "africa+esports": headline must name an African place/org AND an
+  //     esports word (broad queries return lots of off-topic WEC/IESF news)
+  //   filter null: query is specific enough on its own
+  ...[
+    ["esports South Africa", "sa", "africa+esports"],
+    ["Mettlestate", "sa", null],
+    ["ACGL esports", "sa", null],
+    ["\"Varsity Esports\" South Africa", "sa", null],
+    ["\"rAge\" esports South Africa", "sa", null],
+    ["\"African esports\" OR \"esports in Africa\"", "africa", null],
+    ["Carry1st esports OR \"Carry1st Africa Cup\"", "africa", null],
+    ["esports Nigeria", "africa", "africa+esports"],
+    ["esports Kenya", "africa", "africa+esports"],
+    ["esports Egypt OR Morocco OR Tunisia OR Ghana", "africa", "africa+esports"],
+    // Per-game SA searches (headline must name SA/Africa AND a game/esports word)
+    ["\"Counter-Strike\" OR CS2 OR \"Dota 2\" \"South Africa\"", "sa", "africa+esports"],
+    ["\"League of Legends\" OR Valorant OR \"Mobile Legends\" OR MLBB \"South Africa\"", "sa", "africa+esports"],
+    ["eFootball OR eDiski OR \"EA FC\" OR FIFAe \"South Africa\"", "sa", "africa+esports"],
+    ["Tekken OR \"Street Fighter\" OR \"Rocket League\" \"South Africa\"", "sa", "africa+esports"],
+    ["\"MTN Shift\" OR \"Red Bull\" gaming South Africa", "sa", "africa+esports"],
+    ["\"Esports Nations Cup\" Africa", "africa", null],
+  ].map(([q, region, filter]) => googleNews(q, region, filter)),
 
   // ─── FEDERATIONS ───────────────────────────────────────────────────────
   { url: "https://esportscommentator.blogspot.com/feeds/posts/default",
@@ -221,7 +269,9 @@ const SOURCES = [
   { url: "https://www.reddit.com/r/pcmasterrace/.rss",
     source: "r/pcmasterrace", platform: "Reddit",
     category: "community", region: "global", games: ["general"],
-    keywords: AFRICA_KEYWORDS },
+    // Must mention Africa AND something esports — "Nigeria" alone pulled in
+    // any post from a Nigerian user.
+    keywords: [AFRICA_KEYWORDS, ESPORTS_KEYWORDS] },
 
   // ─── YOUTUBE (native Atom feeds — no auth, works from Vercel) ──────────
   // URL pattern: https://www.youtube.com/feeds/videos.xml?channel_id=<UC...>
@@ -298,4 +348,43 @@ const SOURCES = [
     note: "Real motorsport — only sim-racing-adjacent posts pass" },
 ];
 
-module.exports = { SOURCES, AFRICA_KEYWORDS, ESPORTS_KEYWORDS, RSSHUB };
+// Not in SOURCES. To bring these back, run the flare/ stack somewhere with a
+// residential IP, set the FLARESOLVERR_* env vars on Vercel, and spread this
+// array into SOURCES in place of the site: searches above.
+const FLARESOLVERR_SOURCES = [
+  // Cloudflare-blocked sites, fetched through FlareSolverr (see flare/).
+  // Each request takes ~10–40s (Chromium boot + CF challenge solve). Per-source
+  // timeout is 45s (api/_lib/aggregate.js), function maxDuration is 60s. If
+  // these all fail with HTTP 530, the tunnel on the Unraid box is down.
+  { url: "https://www.glitched.online/feed/",
+    source: "Glitched Africa", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.nag.co.za/feed/",
+    source: "NAG (New Age Gaming)", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://mybroadband.co.za/news/gaming/feed",
+    source: "MyBroadband Gaming", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.htxt.co.za/category/gaming/feed/",
+    source: "Hypertext Gaming", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.hltv.org/rss/news",
+    source: "HLTV", platform: "Web",
+    category: "news", region: "global", games: ["cs2"],
+    keywords: AFRICA_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+];
+
+module.exports = { FLARESOLVERR_SOURCES, SOURCES, AFRICA_KEYWORDS, ESPORTS_KEYWORDS, RSSHUB };
