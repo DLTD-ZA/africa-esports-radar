@@ -1,6 +1,12 @@
 // ============================================================================
-// Africa Esports Radar — curated source list (v0.6.0)
+// Africa Esports Radar — curated source list (v0.8.0)
 // ============================================================================
+//
+// v0.8.0: added Google News search feeds (SA + pan-African press that has no
+// RSS of its own: EWN, IOL, ITWeb, TechCabal, Pulse, Standard, …) and
+// TechCabal's feed. Stuff SA moved to its main feed (category feed 404s).
+// Dropped Dot Esports (403 from Vercel, almost no Africa coverage).
+// `keywords` may now be a list of lists: one match needed from EACH list.
 //
 // v0.6.0 (Phase 3d): restored 5 Cloudflare-blocked SA news sources via
 // self-hosted FlareSolverr behind a Cloudflare Access service token.
@@ -35,7 +41,8 @@ const AFRICA_KEYWORDS = [
   "ghana", "ghanaian",
   "tunisia", "tunisian",
   "mssa", "mind sports",
-  "carry1st africa cup", "africa cup", "agc 2025", "agc25",
+  "carry1st africa cup", "agc 2025", "agc25", "agc 2026", "agc26",
+  "aces esports", "confederation of african esports",
   "pmgc africa", "pubg mobile africa",
   "free fire africa",
   "rlcs ssa", "sub-saharan africa",
@@ -82,11 +89,29 @@ const ESPORTS_KEYWORDS = [
   "fox gaming", "olympus gaming", "the black lotus",
 ];
 
+// Google News search RSS. Region/locale pinned to South Africa so SA outlets
+// rank first; the query itself decides the topic.
+function googleNews(query, region, needsEsportsWord) {
+  const q = encodeURIComponent(`${query} when:14d`);
+  return {
+    url: `https://news.google.com/rss/search?q=${q}&hl=en-ZA&gl=ZA&ceid=ZA:en`,
+    source: `Google News: ${query.replace(/"/g, "")}`,
+    platform: "Web",
+    category: "news",
+    region,
+    games: ["general"],
+    googleNews: true,
+    // Broad country queries return football and general tech too; require an
+    // esports word in the headline.
+    keywords: needsEsportsWord ? ESPORTS_KEYWORDS : undefined,
+  };
+}
+
 const SOURCES = [
   // ─── SA NEWS (Cloudflare-blocked from Vercel — via FlareSolverr) ───────
-  // Each request takes ~10–28s (Chromium boot + CF challenge solve). Per-source
-  // timeout in feeds.js is 28s, function maxDuration is 30s. Runs in parallel
-  // with all other sources so total wall-clock is still ~28s worst case.
+  // Each request takes ~10–40s (Chromium boot + CF challenge solve). Per-source
+  // timeout is 45s (api/_lib/aggregate.js), function maxDuration is 60s. If
+  // these all fail with HTTP 530, the tunnel on the Unraid box is down.
   { url: "https://www.glitched.online/feed/",
     source: "Glitched Africa", platform: "Web",
     category: "news", region: "sa", games: ["general"],
@@ -125,8 +150,8 @@ const SOURCES = [
     source: "Esports Central", platform: "Web",
     category: "news", region: "sa", games: ["general"] },
 
-  { url: "https://stuff.co.za/category/gaming/feed/",
-    source: "Stuff SA — Gaming", platform: "Web",
+  { url: "https://stuff.co.za/feed/",
+    source: "Stuff SA", platform: "Web",
     category: "news", region: "sa", games: ["general"],
     keywords: ESPORTS_KEYWORDS },
 
@@ -149,11 +174,6 @@ const SOURCES = [
     keywords: ESPORTS_KEYWORDS },
 
   // ─── INTERNATIONAL ESPORTS MEDIA (Africa-filtered) ─────────────────────
-  { url: "https://dotesports.com/feed",
-    source: "Dot Esports", platform: "Web",
-    category: "news", region: "global", games: ["multiple"],
-    keywords: AFRICA_KEYWORDS },
-
   { url: "https://esportsinsider.com/feed",
     source: "Esports Insider", platform: "Web",
     category: "news", region: "global", games: ["multiple"],
@@ -164,6 +184,29 @@ const SOURCES = [
     category: "news", region: "global", games: ["valorant"],
     keywords: AFRICA_KEYWORDS,
     note: "Valorant news; nginx-hosted (no Cloudflare block from Vercel)" },
+
+  { url: "https://techcabal.com/feed/",
+    source: "TechCabal", platform: "Web",
+    category: "news", region: "africa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS },
+
+  // ─── GOOGLE NEWS SEARCH FEEDS ─────────────────────────────────────────
+  // One RSS feed per query. Catches mainstream outlets with no feed of their
+  // own (EWN, IOL, ITWeb, Mail & Guardian, TechCentral, Pulse NG, Standard
+  // Kenya, Capital FM …). Each item is credited to its real publisher; the
+  // query name goes in `via`. `when:14d` keeps results recent.
+  ...[
+    ["esports South Africa", "sa", true],
+    ["Mettlestate", "sa", false],
+    ["ACGL esports", "sa", false],
+    ["\"Varsity Esports\"", "sa", false],
+    ["\"Rage Expo\" OR \"Comic Con Africa\" esports", "sa", false],
+    ["\"African esports\" OR \"esports in Africa\"", "africa", false],
+    ["Carry1st esports OR \"Carry1st Africa Cup\"", "africa", false],
+    ["esports Nigeria", "africa", true],
+    ["esports Kenya", "africa", true],
+    ["esports Egypt OR Morocco OR Tunisia OR Ghana", "africa", true],
+  ].map(([q, region, needsEsportsWord]) => googleNews(q, region, needsEsportsWord)),
 
   // ─── FEDERATIONS ───────────────────────────────────────────────────────
   { url: "https://esportscommentator.blogspot.com/feeds/posts/default",
@@ -221,7 +264,9 @@ const SOURCES = [
   { url: "https://www.reddit.com/r/pcmasterrace/.rss",
     source: "r/pcmasterrace", platform: "Reddit",
     category: "community", region: "global", games: ["general"],
-    keywords: AFRICA_KEYWORDS },
+    // Must mention Africa AND something esports — "Nigeria" alone pulled in
+    // any post from a Nigerian user.
+    keywords: [AFRICA_KEYWORDS, ESPORTS_KEYWORDS] },
 
   // ─── YOUTUBE (native Atom feeds — no auth, works from Vercel) ──────────
   // URL pattern: https://www.youtube.com/feeds/videos.xml?channel_id=<UC...>

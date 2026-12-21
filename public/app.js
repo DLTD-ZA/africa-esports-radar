@@ -105,6 +105,7 @@ async function loadFeeds() {
 
   state.items = merged;
   updateStatus(feedsData, esportsData, merged.length);
+  renderHealth(feedsData, esportsData);
   buildFilters(state.items);
   render();
 }
@@ -131,6 +132,64 @@ function updateStatus(feedsData, esportsData, mergedItemCount) {
     feedsTotal + espTotal
   }`;
   document.getElementById("items-count").textContent = String(mergedItemCount);
+}
+
+// ─── SOURCE HEALTH ────────────────────────────────────────────────────
+
+function renderHealth(feedsData, esportsData) {
+  const rows = [];
+  for (const s of (feedsData && feedsData.source_status) || []) {
+    rows.push({
+      name: s.source,
+      platform: s.platform || "Web",
+      ok: s.ok,
+      empty: s.ok && s.fetched === 0,
+      error: s.error,
+      fetched: s.fetched,
+      count: s.count,
+      newest: s.newest_in_feed,
+    });
+  }
+  for (const s of (esportsData && esportsData.source_status) || []) {
+    rows.push({
+      name: `Liquipedia (${s.game})`,
+      platform: "Web",
+      ok: s.ok,
+      empty: s.ok && s.count === 0,
+      error: s.error,
+      fetched: s.pages,
+      count: s.count,
+      newest: null,
+    });
+  }
+  if (!rows.length) return;
+
+  // Failing first, then empty, then the rest by name
+  const rank = (r) => (!r.ok ? 0 : r.empty ? 1 : 2);
+  rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+
+  const failing = rows.filter((r) => !r.ok).length;
+  const empty = rows.filter((r) => r.empty).length;
+  document.getElementById("health-summary").textContent =
+    `${rows.length - failing}/${rows.length} answering` +
+    (failing ? ` · ${failing} failing` : "") +
+    (empty ? ` · ${empty} empty` : "");
+
+  document.getElementById("health-rows").innerHTML = rows
+    .map((r) => {
+      const cls = !r.ok ? "health-fail" : r.empty ? "health-empty" : "health-ok";
+      const status = !r.ok ? r.error || "failed" : r.empty ? "empty feed" : "ok";
+      return `<tr>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.platform)}</td>
+        <td class="${cls}">${escapeHtml(status)}</td>
+        <td>${r.fetched == null ? "—" : r.fetched}</td>
+        <td>${r.count == null ? "—" : r.count}</td>
+        <td>${r.newest ? escapeHtml(formatDate(new Date(r.newest))) : "—"}</td>
+      </tr>`;
+    })
+    .join("");
+  document.getElementById("health").hidden = false;
 }
 
 // ─── FILTERS ──────────────────────────────────────────────────────────
@@ -279,7 +338,9 @@ function renderItem(item) {
         )}">${escapeHtml(item.sources[0])} <span class="multi-count">+${
           item.sources.length - 1
         }</span></span>`
-      : `<span class="item-source">${escapeHtml(item.source)}</span>`;
+      : `<span class="item-source">${escapeHtml(item.source)}${
+          item.via ? ` <span class="item-via">via Google News</span>` : ""
+        }</span>`;
 
   return `
     <article class="item${
@@ -302,7 +363,7 @@ function renderItem(item) {
           ${gameTags}
         </div>
         <h3 class="item-title">
-          <a href="${escapeAttr(item.link)}" target="_blank" rel="noopener">${escapeHtml(
+          <a href="${escapeHtml(safeHref(item.link))}" target="_blank" rel="noopener">${escapeHtml(
     item.title
   )}</a>
         </h3>
@@ -350,6 +411,19 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function safeHref(link) {
+  try {
+    const u = new URL(link);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : "#";
+  } catch {
+    return "#";
+  }
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function escapeAttr(str) {

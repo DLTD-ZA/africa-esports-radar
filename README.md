@@ -1,55 +1,65 @@
-# Africa Esports Radar — v0.2.2
+# Africa Esports Radar
 
-## What changed (v0.2.1 → v0.2.2)
+Aggregated esports news for South Africa and the rest of Africa. A static
+front end (`public/`) reads three Vercel serverless functions:
 
-After live deployment of v0.2.1 we got real data. **10/28 sources worked** (all Reddit). All 18 Web sources failed.
+| Endpoint | What it does | Edge cache |
+| --- | --- | --- |
+| `/api/feeds` | Fetches every source in `api/sources.js` (RSS, YouTube, Reddit, Telegram via RSSHub, Google News search feeds, Cloudflare-blocked sites via FlareSolverr), filters, dedups and merges them | 1 h, 24 h stale |
+| `/api/esports` | Liquipedia page-edit tracker for a fixed list of African tournament and team pages | 1 h, 24 h stale |
+| `/api/health` | Returns **200** when healthy, **503** when degraded. Point an uptime monitor at it | 15 min |
 
-### The root-cause bug
+Deploys automatically from `main` to the Vercel project `aer-v2.1-package`.
 
-`rss-parser`'s internal HTTP layer uses axios, which **does not auto-decompress gzip responses**. The previous `feeds.js` sent `Accept-Encoding: gzip, deflate, br` in the headers, so servers sent compressed bodies — and `rss-parser` choked on the binary data with "Non-whitespace before first tag" errors. ~8 sources were affected.
+## How a source is processed
 
-**Fix:** swapped to **native `fetch()`** (Node 18+) for the HTTP call. Native fetch auto-decompresses gzip/deflate/br. Pass the decompressed string to `parser.parseString()`.
+1. Fetched with native `fetch` (max 3 requests in flight per host). 429, 5xx
+   and timeouts are retried twice with backoff while there is time left.
+2. Items older than 60 days are dropped (`MAX_AGE_DAYS`).
+3. If the source has `keywords`, the title plus the first 600 characters of
+   the summary must contain one of them (word-start match). A list of lists
+   means one match is needed from **each** list.
+4. Exact duplicate links are removed, then near-identical headlines from
+   different web outlets within 12 hours are merged into one item.
 
-### Cleaned the source list
+Each entry in `source_status` reports `fetched` (items in the feed), `too_old`,
+`count` (items shown) and `newest_in_feed`, so a broken feed and an
+over-strict filter can be told apart. The same table is shown under
+**Source health** at the bottom of the site.
 
-After the live verification, removed sources that were *not* fixable by the gzip patch:
+## Adding a source
 
-| Source | Failure | Plan |
-|---|---|---|
-| Glitched Africa | Cloudflare 403 | Phase 3 RSSHub |
-| NAG | Cloudflare 403 | Phase 3 RSSHub |
-| MyBroadband Gaming | Cloudflare 403 | Phase 3 RSSHub |
-| Hypertext Gaming | Cloudflare 403 | Phase 3 RSSHub |
-| HLTV | Cloudflare 403 | Phase 3 RSSHub or HLTV API in Phase 4 |
-| SA Gamer | 404 at /feed/ | Phase 3 — verify feed URL or RSSHub |
-| Esports Charts | 404 at /news.rss | Phase 3 — verify feed URL |
-| Gaming and Esports SA | DNS NXDOMAIN (dead) | Drop permanently |
-| ACGL | No /rss.xml endpoint | Phase 3 RSSHub Twitter route |
+Add an entry to `SOURCES` in `api/sources.js`, then run `npm test`. For a
+Google News query, add a line to the `googleNews(...)` list.
 
-### Current source count: 19
+## Health rules (`/api/health`)
 
-| Group | Count | Expected after gzip fix |
-|---|---|---|
-| SA WordPress news | 6 | 5–6 working |
-| International (filtered) | 2 | 2 working |
-| MSSA Blogspot | 1 | 1 working |
-| Reddit | 10 | 10 working |
-| **Total** | **19** | **~18 working** |
+Degraded when any of these is true:
 
-## Expected outcome of redeploy
+- fewer than 80% of sources answer
+- no item newer than 48 hours
+- every FlareSolverr source fails (usually the home tunnel is down)
 
-- `sources_ok: 18/19` (or thereabouts) up from `10/28`
-- Cleaner `source_status` — no noise from sources we know are blocked
-- More items in the feed once Web sources start returning data
+## FlareSolverr (Cloudflare-blocked SA outlets)
 
-## Deploy
+NAG, MyBroadband, Glitched, Hypertext and HLTV block Vercel. They are fetched
+through FlareSolverr running on the Unraid box at home, published through a
+Cloudflare Tunnel. See `flare/README.md`. Required Vercel env vars:
+`FLARESOLVERR_URL`, `FLARESOLVERR_CLIENT_ID`, `FLARESOLVERR_CLIENT_SECRET`.
+If those sources fail with HTTP 530, the tunnel is down: restart the stack.
+
+## Known limits
+
+- Reddit rate-limits unauthenticated requests from cloud servers; it needs
+  Reddit's OAuth API to be reliable.
+- YouTube's channel feeds sometimes return 503 to cloud servers; retries
+  help, the YouTube Data API would fix it.
+- There is no archive yet: the page shows what the feeds list right now.
+
+## Development
 
 ```bash
-cd aer-v2.2
 npm install
-npx vercel --prod --yes
+npm test
+npx vercel dev
 ```
-
-## Next: Phase 2 (RSSHub on Vercel)
-
-Once this is deployed and confirmed working, fork [DIYgod/RSSHub](https://github.com/DIYgod/RSSHub) and deploy your own RSSHub instance to Vercel as a separate project. That's what brings back the Cloudflare-blocked sources, all YouTube channels, all X/Instagram/Telegram, etc.

@@ -3,7 +3,11 @@
   "functions": {
     "api/feeds.js": {
       "memory": 512,
-      "maxDuration": 50
+      "maxDuration": 60
+    },
+    "api/health.js": {
+      "memory": 512,
+      "maxDuration": 60
     },
     "api/esports.js": {
       "memory": 512,
@@ -12,7 +16,7 @@
   },
   "headers": [
     {
-      "source": "/api/(feeds|esports)",
+      "source": "/api/(feeds|esports|health)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" }
       ]
