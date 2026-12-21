@@ -91,54 +91,35 @@ const ESPORTS_KEYWORDS = [
 
 // Google News search RSS. Region/locale pinned to South Africa so SA outlets
 // rank first; the query itself decides the topic.
-function googleNews(query, region, filter) {
-  const q = encodeURIComponent(`${query} when:14d`);
+function googleNews(query, region, filter, name, days = 14) {
+  const q = encodeURIComponent(`${query} when:${days}d`);
   return {
     url: `https://news.google.com/rss/search?q=${q}&hl=en-ZA&gl=ZA&ceid=ZA:en`,
-    source: `Google News: ${query.replace(/"/g, "")}`,
+    source: name || `Google News: ${query.replace(/"/g, "")}`,
     platform: "Web",
     category: "news",
     region,
     games: ["general"],
     googleNews: true,
-    keywords: filter === "africa+esports" ? [AFRICA_KEYWORDS, ESPORTS_KEYWORDS] : undefined,
+    keywords:
+      filter === "africa+esports" ? [AFRICA_KEYWORDS, ESPORTS_KEYWORDS]
+      : filter === "esports" ? ESPORTS_KEYWORDS
+      : filter === "africa" ? AFRICA_KEYWORDS
+      : undefined,
   };
 }
 
 const SOURCES = [
-  // ─── SA NEWS (Cloudflare-blocked from Vercel — via FlareSolverr) ───────
-  // Each request takes ~10–40s (Chromium boot + CF challenge solve). Per-source
-  // timeout is 45s (api/_lib/aggregate.js), function maxDuration is 60s. If
-  // these all fail with HTTP 530, the tunnel on the Unraid box is down.
-  { url: "https://www.glitched.online/feed/",
-    source: "Glitched Africa", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.nag.co.za/feed/",
-    source: "NAG (New Age Gaming)", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://mybroadband.co.za/news/gaming/feed",
-    source: "MyBroadband Gaming", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.htxt.co.za/category/gaming/feed/",
-    source: "Hypertext Gaming", platform: "Web",
-    category: "news", region: "sa", games: ["general"],
-    keywords: ESPORTS_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
-
-  { url: "https://www.hltv.org/rss/news",
-    source: "HLTV", platform: "Web",
-    category: "news", region: "global", games: ["cs2"],
-    keywords: AFRICA_KEYWORDS,
-    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+  // ─── CLOUDFLARE-BLOCKED SA OUTLETS (via Google News site: search) ─────
+  // NAG, MyBroadband, Glitched, Hypertext and HLTV block Vercel. Until Dec
+  // 2026 they went through FlareSolverr on a home server (FLARESOLVERR_SOURCES
+  // below, now unused). Google News indexes them, so a site: search gets their
+  // headlines with no server to run. Credited to the outlet itself.
+  googleNews("site:nag.co.za", "sa", "esports", "NAG (New Age Gaming)"),
+  googleNews("site:glitched.online", "sa", "esports", "Glitched Africa"),
+  googleNews("site:mybroadband.co.za esports OR gaming", "sa", "esports", "MyBroadband Gaming"),
+  googleNews("site:htxt.co.za esports OR gaming", "sa", "esports", "Hypertext Gaming"),
+  { ...googleNews("site:hltv.org Africa OR African OR \"South Africa\"", "global", "africa", "HLTV", 30), games: ["cs2"] },
 
   // ─── SA NEWS & MEDIA (WordPress /feed/) ────────────────────────────────
   // On-topic by name (no filter): Esports Central, Esports Africa News,
@@ -345,4 +326,43 @@ const SOURCES = [
     note: "Real motorsport — only sim-racing-adjacent posts pass" },
 ];
 
-module.exports = { SOURCES, AFRICA_KEYWORDS, ESPORTS_KEYWORDS, RSSHUB };
+// Not in SOURCES. To bring these back, run the flare/ stack somewhere with a
+// residential IP, set the FLARESOLVERR_* env vars on Vercel, and spread this
+// array into SOURCES in place of the site: searches above.
+const FLARESOLVERR_SOURCES = [
+  // Cloudflare-blocked sites, fetched through FlareSolverr (see flare/).
+  // Each request takes ~10–40s (Chromium boot + CF challenge solve). Per-source
+  // timeout is 45s (api/_lib/aggregate.js), function maxDuration is 60s. If
+  // these all fail with HTTP 530, the tunnel on the Unraid box is down.
+  { url: "https://www.glitched.online/feed/",
+    source: "Glitched Africa", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.nag.co.za/feed/",
+    source: "NAG (New Age Gaming)", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://mybroadband.co.za/news/gaming/feed",
+    source: "MyBroadband Gaming", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.htxt.co.za/category/gaming/feed/",
+    source: "Hypertext Gaming", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+
+  { url: "https://www.hltv.org/rss/news",
+    source: "HLTV", platform: "Web",
+    category: "news", region: "global", games: ["cs2"],
+    keywords: AFRICA_KEYWORDS,
+    useFlareSolverr: true, note: "Cloudflare-protected; via FlareSolverr" },
+];
+
+module.exports = { FLARESOLVERR_SOURCES, SOURCES, AFRICA_KEYWORDS, ESPORTS_KEYWORDS, RSSHUB };

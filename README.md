@@ -5,7 +5,7 @@ front end (`public/`) reads three Vercel serverless functions:
 
 | Endpoint | What it does | Edge cache |
 | --- | --- | --- |
-| `/api/feeds` | Fetches every source in `api/sources.js` (RSS, YouTube, Reddit, Telegram via RSSHub, Google News search feeds, Cloudflare-blocked sites via FlareSolverr), filters, dedups and merges them | 1 h, 24 h stale |
+| `/api/feeds` | Fetches every source in `api/sources.js` (RSS, YouTube, Reddit, Telegram via RSSHub, Google News search feeds, Cloudflare-blocked outlets via Google News `site:` searches), filters, dedups and merges them | 1 h, 24 h stale |
 | `/api/esports` | Liquipedia page-edit tracker for a fixed list of African tournament and team pages | 1 h, 24 h stale |
 | `/api/health` | Returns **200** when healthy, **503** when degraded. Point an uptime monitor at it | 15 min |
 
@@ -38,15 +38,17 @@ Degraded when any of these is true:
 
 - fewer than 80% of sources answer
 - no item newer than 48 hours
-- every FlareSolverr source fails (usually the home tunnel is down)
+- every FlareSolverr source fails (only applies if that route is re-enabled)
 
-## FlareSolverr (Cloudflare-blocked SA outlets)
+## Cloudflare-blocked SA outlets
 
-NAG, MyBroadband, Glitched, Hypertext and HLTV block Vercel. They are fetched
-through FlareSolverr running on the Unraid box at home, published through a
-Cloudflare Tunnel. See `flare/README.md`. Required Vercel env vars:
-`FLARESOLVERR_URL`, `FLARESOLVERR_CLIENT_ID`, `FLARESOLVERR_CLIENT_SECRET`.
-If those sources fail with HTTP 530, the tunnel is down: restart the stack.
+NAG, MyBroadband, Glitched, Hypertext and HLTV block Vercel. Since v0.8.0 they
+are read through Google News `site:` searches, which needs no server. The old
+FlareSolverr route (a home server behind a Cloudflare Tunnel, see `flare/`) is
+kept as `FLARESOLVERR_SOURCES` in `api/sources.js` but is not used. To bring it
+back, run the `flare/` stack on a machine with a residential IP, set
+`FLARESOLVERR_URL`, `FLARESOLVERR_CLIENT_ID` and `FLARESOLVERR_CLIENT_SECRET`
+on Vercel, and swap the array back into `SOURCES`.
 
 ## Known limits
 
