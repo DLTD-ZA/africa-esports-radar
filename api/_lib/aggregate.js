@@ -293,7 +293,7 @@ function toItem(src, raw, now) {
   return item;
 }
 
-async function fetchSource(src, { limiter, startedAt, now }) {
+async function fetchSource(src, { limiter, startedAt, now, debug }) {
   const host = src.useFlareSolverr ? "flaresolverr" : new URL(src.url).host;
   let attempts = 0;
   for (;;) {
@@ -306,10 +306,11 @@ async function fetchSource(src, { limiter, startedAt, now }) {
       const rawItems = feed.items || [];
       const all = rawItems.map((raw) => ({ raw, item: toItem(src, raw, now) }));
       const fresh = all.filter(({ item }) => !item._tooOld);
-      const kept = fresh
-        .filter(({ raw }) => matchesKeywords(raw, src.keywords))
-        .map(({ item }) => item)
-        .filter((item) => !isBlocked(item));
+      const passed = fresh.filter(({ raw }) => matchesKeywords(raw, src.keywords));
+      const kept = passed.map(({ item }) => item).filter((item) => !isBlocked(item));
+      const rejected = debug
+        ? fresh.filter((x) => !passed.includes(x)).slice(0, 8).map(({ item }) => item.title)
+        : undefined;
       const newest = all
         .map(({ item }) => item.published)
         .filter(Boolean)
@@ -324,6 +325,7 @@ async function fetchSource(src, { limiter, startedAt, now }) {
         items: kept,
         newest_in_feed: newest,
         attempts,
+        rejected,
       };
     } catch (err) {
       const elapsed = Date.now() - startedAt;
@@ -427,13 +429,14 @@ function mergeDuplicateStories(items) {
 
 // ─── main ────────────────────────────────────────────────────────────────
 
-async function aggregate(sources = SOURCES) {
+// debug: include up to 8 filtered-out titles per source (`?debug=1`).
+async function aggregate(sources = SOURCES, { debug = false } = {}) {
   const startedAt = Date.now();
   const now = new Date();
   const limiter = makeHostLimiter(PER_HOST_CONCURRENCY, HOST_CONCURRENCY);
 
   const settled = await Promise.all(
-    sources.map((src) => fetchSource(src, { limiter, startedAt, now }))
+    sources.map((src) => fetchSource(src, { limiter, startedAt, now, debug }))
   );
 
   const seen = new Set();
@@ -464,6 +467,7 @@ async function aggregate(sources = SOURCES) {
     count: r.items.length,
     newest_in_feed: r.newest_in_feed,
     attempts: r.attempts,
+    ...(r.rejected ? { rejected_sample: r.rejected } : {}),
     error: r.error || null,
     note: r.note || null,
   }));

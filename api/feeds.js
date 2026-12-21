@@ -5,7 +5,8 @@
 const { aggregate } = require("./_lib/aggregate");
 
 module.exports = async (req, res) => {
-  const payload = await aggregate();
+  const debug = (req.query && req.query.debug) === "1";
+  const payload = await aggregate(undefined, { debug });
   res.setHeader(
     "Cache-Control",
     "public, s-maxage=3600, stale-while-revalidate=86400"
