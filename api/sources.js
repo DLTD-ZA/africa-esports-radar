@@ -58,6 +58,8 @@ const ESPORTS_KEYWORDS = [
   "esport", "e-sport",                    // catches esports / e-sports
   "esports tournament", "esports team", "esports league", "esports championship",
   "esports player", "esports fan", "esports event", "esports industry",
+  "esports nations cup", "varsity esports", "mtn shift", "ediski",
+  "red bull kumite", "red bull wings cup", "valza", "rage expo", "rage nation",
   "online qualifier", "lan event", "lan tournament",
   "playoff bracket", "showmatch", "scrim",
   "pro player", "pro team", "shoutcast", "shoutcaster",
@@ -73,7 +75,7 @@ const ESPORTS_KEYWORDS = [
   "pubg", "pmgc",
   "free fire",
   "rocket league", "rlcs",
-  "ea fc", "fc 26", "fc 25", "fc 24", "fifa esports", "fifae",
+  "ea fc", "efootball", "fc 26", "fc 25", "fc 24", "fifa esports", "fifae",
   "apex legends",
   "overwatch league", "overwatch esports",
   "fortnite",
