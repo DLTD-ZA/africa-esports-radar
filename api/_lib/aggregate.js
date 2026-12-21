@@ -3,7 +3,7 @@
 //
 // v0.8.0
 //   - per-host concurrency limit + retry with backoff on 429/5xx/timeouts,
-//     so YouTube and Reddit stop rate-limiting us when 38 requests land at once
+//     so YouTube stops rate-limiting us when 38 requests land at once
 //   - keyword filters match on title + summary only (not full article HTML),
 //     with a word boundary at the start of each keyword
 //   - keyword "groups": a source can require one match from EACH group
@@ -14,7 +14,7 @@
 const Parser = require("rss-parser");
 const { SOURCES } = require("../sources");
 
-const VERSION = "0.8.0";
+const VERSION = "0.8.1";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
@@ -30,12 +30,11 @@ const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const RETRY_DELAYS_MS = [1500, 4000];
 const RETRY_BUDGET_MS = 35000; // no new attempt starts after this much wall time
 
-// At most this many requests in flight to the same host at once. YouTube and
-// Reddit rate-limit cloud IPs hard, so they get fewer.
+// At most this many requests in flight to the same host at once.
+// YouTube rate-limits cloud IPs hard, so it gets fewer.
 const PER_HOST_CONCURRENCY = 3;
 const HOST_CONCURRENCY = {
   "www.youtube.com": 2,
-  "www.reddit.com": 1,
 };
 
 // Junk that search feeds (Google News) pick up. Matched case-insensitively.

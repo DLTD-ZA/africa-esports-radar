@@ -1,5 +1,6 @@
 // ============================================================================
-// Africa Esports Radar — curated source list (v0.8.0)
+// Africa Esports Radar — curated source list (v0.8.1)
+// v0.8.1: removed the 10 Reddit feeds (Reddit closed new API access and RSS in late 2026).
 // ============================================================================
 //
 // v0.8.0: added Google News search feeds (SA + pan-African press that has no
@@ -217,61 +218,6 @@ const SOURCES = [
   { url: "https://esportscommentator.blogspot.com/feeds/posts/default",
     source: "MSSA Esports Commentator", platform: "Web",
     category: "announcement", region: "sa", games: ["multiple"] },
-
-  // ─── REDDIT (native /.rss — rock solid) ────────────────────────────────
-  { url: "https://www.reddit.com/r/southafrica/.rss",
-    source: "r/southafrica", platform: "Reddit",
-    category: "community", region: "sa", games: ["general"],
-    keywords: ["gaming", "esports", "valorant", "csgo", "cs2", "league of legends",
-              "dota", "fifa", "fc 24", "fc 25", "fc 26", "playstation", "xbox",
-              "rocket league", "carry1st", "mettlestate", "acgl", "twitch", "stream"] },
-
-  { url: "https://www.reddit.com/r/Esports/.rss",
-    source: "r/Esports", platform: "Reddit",
-    category: "community", region: "global", games: ["multiple"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/GlobalOffensive/.rss",
-    source: "r/GlobalOffensive", platform: "Reddit",
-    category: "community", region: "global", games: ["cs2"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/ValorantCompetitive/.rss",
-    source: "r/ValorantCompetitive", platform: "Reddit",
-    category: "community", region: "global", games: ["valorant"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/MobileLegendsGame/.rss",
-    source: "r/MobileLegendsGame", platform: "Reddit",
-    category: "community", region: "global", games: ["mlbb"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/PUBGMobile/.rss",
-    source: "r/PUBGMobile", platform: "Reddit",
-    category: "community", region: "global", games: ["pubgm"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/FreeFireGlobal/.rss",
-    source: "r/FreeFireGlobal", platform: "Reddit",
-    category: "community", region: "global", games: ["freefire"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/EAFC/.rss",
-    source: "r/EAFC", platform: "Reddit",
-    category: "community", region: "global", games: ["fc"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/apexlegends/.rss",
-    source: "r/apexlegends", platform: "Reddit",
-    category: "community", region: "global", games: ["apex"],
-    keywords: AFRICA_KEYWORDS },
-
-  { url: "https://www.reddit.com/r/pcmasterrace/.rss",
-    source: "r/pcmasterrace", platform: "Reddit",
-    category: "community", region: "global", games: ["general"],
-    // Must mention Africa AND something esports — "Nigeria" alone pulled in
-    // any post from a Nigerian user.
-    keywords: [AFRICA_KEYWORDS, ESPORTS_KEYWORDS] },
 
   // ─── YOUTUBE (native Atom feeds — no auth, works from Vercel) ──────────
   // URL pattern: https://www.youtube.com/feeds/videos.xml?channel_id=<UC...>

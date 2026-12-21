@@ -1,6 +1,6 @@
 {
   "name": "africa-esports-radar",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Aggregated esports and gaming intelligence for South Africa and the African continent.",
   "engines": {

@@ -5,7 +5,7 @@ front end (`public/`) reads three Vercel serverless functions:
 
 | Endpoint | What it does | Edge cache |
 | --- | --- | --- |
-| `/api/feeds` | Fetches every source in `api/sources.js` (RSS, YouTube, Reddit, Telegram via RSSHub, Google News search feeds, Cloudflare-blocked outlets via Google News `site:` searches), filters, dedups and merges them | 1 h, 24 h stale |
+| `/api/feeds` | Fetches every source in `api/sources.js` (RSS, YouTube, Telegram via RSSHub, Google News search feeds, Cloudflare-blocked outlets via Google News `site:` searches), filters, dedups and merges them | 1 h, 24 h stale |
 | `/api/esports` | Liquipedia page-edit tracker for a fixed list of African tournament and team pages | 1 h, 24 h stale |
 | `/api/health` | Returns **200** when healthy, **503** when degraded. Point an uptime monitor at it | 15 min |
 
@@ -52,8 +52,9 @@ on Vercel, and swap the array back into `SOURCES`.
 
 ## Known limits
 
-- Reddit rate-limits unauthenticated requests from cloud servers; it needs
-  Reddit's OAuth API to be reliable.
+- Reddit is not used. It stopped taking new API access requests on
+  31 Oct 2026 and switched off subreddit RSS feeds in November 2026, so the
+  r/ feeds were removed in v0.8.1.
 - YouTube's public channel feeds throttle cloud servers (503). Set
   `YOUTUBE_API_KEY` (YouTube Data API v3, restricted to that API) on Vercel
   and channels are read through the API instead: 1 quota unit per channel per
