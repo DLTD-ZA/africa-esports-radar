@@ -54,8 +54,10 @@ on Vercel, and swap the array back into `SOURCES`.
 
 - Reddit rate-limits unauthenticated requests from cloud servers; it needs
   Reddit's OAuth API to be reliable.
-- YouTube's channel feeds sometimes return 503 to cloud servers; retries
-  help, the YouTube Data API would fix it.
+- YouTube's public channel feeds throttle cloud servers (503). Set
+  `YOUTUBE_API_KEY` (YouTube Data API v3, restricted to that API) on Vercel
+  and channels are read through the API instead: 1 quota unit per channel per
+  run, about 300 of the free 10,000 a day.
 - There is no archive yet: the page shows what the feeds list right now.
 
 ## Development

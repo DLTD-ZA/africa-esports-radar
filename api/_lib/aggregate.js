@@ -244,6 +244,62 @@ function unwrapBrowserXml(html) {
     .replace(/&amp;/g, "&");
 }
 
+// ─── YouTube Data API ───────────────────────────────────────────────────
+// YouTube's public RSS feeds throttle cloud servers (503). When
+// YOUTUBE_API_KEY is set, read each channel's uploads playlist through the
+// Data API instead: 1 quota unit per channel per run (~300/day of 10,000).
+
+function youtubeChannelId(src) {
+  if (src.platform !== "YouTube") return null;
+  const m = String(src.url).match(/channel_id=(UC[\w-]{22})/);
+  return m ? m[1] : null;
+}
+
+async function fetchYouTubeUploads(channelId, apiKey, timeoutMs = FETCH_TIMEOUT_MS) {
+  const params = new URLSearchParams({
+    part: "snippet,contentDetails",
+    maxResults: "15",
+    playlistId: "UU" + channelId.slice(2),
+    key: apiKey,
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/playlistItems?${params}`,
+      { signal: controller.signal, headers: { Accept: "application/json" } }
+    );
+    if (!res.ok) {
+      // Never include the URL: it carries the key.
+      let reason = "";
+      try {
+        const body = await res.json();
+        reason = body.error && body.error.errors && body.error.errors[0]
+          ? body.error.errors[0].reason
+          : "";
+      } catch {}
+      throw new HttpError(res.status, `YouTube API${reason ? " " + reason : ""}`);
+    }
+    const body = await res.json();
+    return youtubeItemsToRaw(body.items || []);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function youtubeItemsToRaw(items) {
+  return items
+    .filter((it) => it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId)
+    .map((it) => ({
+      title: it.snippet.title,
+      link: `https://www.youtube.com/watch?v=${it.snippet.resourceId.videoId}`,
+      guid: `yt:video:${it.snippet.resourceId.videoId}`,
+      isoDate:
+        (it.contentDetails && it.contentDetails.videoPublishedAt) || it.snippet.publishedAt,
+      contentSnippet: it.snippet.description || "",
+    }));
+}
+
 function isBlocked(item) {
   const pub = (item.source || "").toLowerCase();
   if (BLOCKED_PUBLISHERS.some((b) => pub.includes(b))) return true;
@@ -299,11 +355,19 @@ async function fetchSource(src, { limiter, startedAt, now, debug }) {
   for (;;) {
     attempts++;
     try {
-      const xml = await limiter(host, () =>
-        src.useFlareSolverr ? fetchXmlViaFlareSolverr(src.url) : fetchXml(src.url)
-      );
-      const feed = await parser.parseString(xml);
-      const rawItems = feed.items || [];
+      let rawItems;
+      const ytChannel = youtubeChannelId(src);
+      if (ytChannel && process.env.YOUTUBE_API_KEY) {
+        rawItems = await limiter("www.googleapis.com", () =>
+          fetchYouTubeUploads(ytChannel, process.env.YOUTUBE_API_KEY)
+        );
+      } else {
+        const xml = await limiter(host, () =>
+          src.useFlareSolverr ? fetchXmlViaFlareSolverr(src.url) : fetchXml(src.url)
+        );
+        const feed = await parser.parseString(xml);
+        rawItems = feed.items || [];
+      }
       const all = rawItems.map((raw) => ({ raw, item: toItem(src, raw, now) }));
       const fresh = all.filter(({ item }) => !item._tooOld);
       const passed = fresh.filter(({ raw }) => matchesKeywords(raw, src.keywords));
@@ -513,4 +577,6 @@ module.exports = {
   makeHostLimiter,
   toItem,
   isBlocked,
+  youtubeChannelId,
+  youtubeItemsToRaw,
 };

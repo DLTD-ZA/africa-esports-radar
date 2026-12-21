@@ -106,3 +106,17 @@ test("host limiter honours per-host caps", async () => {
   await Promise.all([job(), job(), job()]);
   assert.equal(peak, 1);
 });
+
+test("YouTube channel ids map to the uploads playlist and API items convert", () => {
+  const { youtubeChannelId, youtubeItemsToRaw } = require("../api/_lib/aggregate");
+  const src = { platform: "YouTube", url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCgaDrFvLQXyo7Joqu_XLEZg" };
+  assert.equal(youtubeChannelId(src), "UCgaDrFvLQXyo7Joqu_XLEZg");
+  assert.equal(youtubeChannelId({ platform: "Web", url: src.url }), null);
+  const raw = youtubeItemsToRaw([
+    { snippet: { title: "Final", description: "d", publishedAt: "2026-12-20T10:00:00Z", resourceId: { videoId: "abc" } }, contentDetails: { videoPublishedAt: "2026-12-20T09:00:00Z" } },
+    { snippet: { title: "Deleted video" } },
+  ]);
+  assert.equal(raw.length, 1);
+  assert.equal(raw[0].link, "https://www.youtube.com/watch?v=abc");
+  assert.equal(raw[0].isoDate, "2026-12-20T09:00:00Z");
+});
