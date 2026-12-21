@@ -27,11 +27,20 @@ const FLARESOLVERR_TIMEOUT_MS = 45000;
 
 // Retries: only for transient failures, and only while there is time left.
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
-const RETRY_DELAYS_MS = [1200, 3000];
+const RETRY_DELAYS_MS = [1500, 4000];
 const RETRY_BUDGET_MS = 35000; // no new attempt starts after this much wall time
 
-// At most this many requests in flight to the same host at once.
+// At most this many requests in flight to the same host at once. YouTube and
+// Reddit rate-limit cloud IPs hard, so they get fewer.
 const PER_HOST_CONCURRENCY = 3;
+const HOST_CONCURRENCY = {
+  "www.youtube.com": 2,
+  "www.reddit.com": 1,
+};
+
+// Junk that search feeds (Google News) pick up. Matched case-insensitively.
+const BLOCKED_PUBLISHERS = ["robinhood", "kalshi", "polymarket"];
+const BLOCKED_TITLE_PATTERNS = [/prediction market/i, /\bbetting odds\b/i, /\bbetting tips\b/i];
 
 const MAX_AGE_DAYS = 60;
 // Matching window: title + this many characters of the summary.
@@ -121,11 +130,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ─── per-host concurrency ────────────────────────────────────────────────
 
-function makeHostLimiter(limit) {
+function makeHostLimiter(limit, perHost = {}) {
   const active = new Map();
   const queues = new Map();
   return async function run(host, fn) {
-    if ((active.get(host) || 0) >= limit) {
+    const cap = perHost[host] || limit;
+    if ((active.get(host) || 0) >= cap) {
       await new Promise((resolve) => {
         if (!queues.has(host)) queues.set(host, []);
         queues.get(host).push(resolve);
@@ -234,6 +244,12 @@ function unwrapBrowserXml(html) {
     .replace(/&amp;/g, "&");
 }
 
+function isBlocked(item) {
+  const pub = (item.source || "").toLowerCase();
+  if (BLOCKED_PUBLISHERS.some((b) => pub.includes(b))) return true;
+  return BLOCKED_TITLE_PATTERNS.some((re) => re.test(item.title || ""));
+}
+
 function isRetryable(err) {
   if (err.name === "AbortError") return true;
   if (err.status && RETRY_STATUSES.has(err.status)) return true;
@@ -292,7 +308,8 @@ async function fetchSource(src, { limiter, startedAt, now }) {
       const fresh = all.filter(({ item }) => !item._tooOld);
       const kept = fresh
         .filter(({ raw }) => matchesKeywords(raw, src.keywords))
-        .map(({ item }) => item);
+        .map(({ item }) => item)
+        .filter((item) => !isBlocked(item));
       const newest = all
         .map(({ item }) => item.published)
         .filter(Boolean)
@@ -413,7 +430,7 @@ function mergeDuplicateStories(items) {
 async function aggregate(sources = SOURCES) {
   const startedAt = Date.now();
   const now = new Date();
-  const limiter = makeHostLimiter(PER_HOST_CONCURRENCY);
+  const limiter = makeHostLimiter(PER_HOST_CONCURRENCY, HOST_CONCURRENCY);
 
   const settled = await Promise.all(
     sources.map((src) => fetchSource(src, { limiter, startedAt, now }))
@@ -491,4 +508,5 @@ module.exports = {
   mergeDuplicateStories,
   makeHostLimiter,
   toItem,
+  isBlocked,
 };

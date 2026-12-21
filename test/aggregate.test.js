@@ -86,3 +86,23 @@ test("host limiter caps concurrent requests per host", async () => {
   await Promise.all([job(), job(), job(), job(), job()]);
   assert.equal(peak, 2);
 });
+
+test("prediction-market spam from search feeds is blocked", () => {
+  const { isBlocked } = require("../api/_lib/aggregate");
+  assert.ok(isBlocked({ source: "Robinhood", title: "South Africa vs. Greece Esports Prediction Market" }));
+  assert.ok(!isBlocked({ source: "ITWeb", title: "rAge Nation highlights growth of SA's eSports industry" }));
+});
+
+test("host limiter honours per-host caps", async () => {
+  const run = makeHostLimiter(3, { slow: 1 });
+  let active = 0;
+  let peak = 0;
+  const job = () => run("slow", async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+  });
+  await Promise.all([job(), job(), job()]);
+  assert.equal(peak, 1);
+});

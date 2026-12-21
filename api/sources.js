@@ -91,7 +91,7 @@ const ESPORTS_KEYWORDS = [
 
 // Google News search RSS. Region/locale pinned to South Africa so SA outlets
 // rank first; the query itself decides the topic.
-function googleNews(query, region, needsEsportsWord) {
+function googleNews(query, region, filter) {
   const q = encodeURIComponent(`${query} when:14d`);
   return {
     url: `https://news.google.com/rss/search?q=${q}&hl=en-ZA&gl=ZA&ceid=ZA:en`,
@@ -101,9 +101,7 @@ function googleNews(query, region, needsEsportsWord) {
     region,
     games: ["general"],
     googleNews: true,
-    // Broad country queries return football and general tech too; require an
-    // esports word in the headline.
-    keywords: needsEsportsWord ? ESPORTS_KEYWORDS : undefined,
+    keywords: filter === "africa+esports" ? [AFRICA_KEYWORDS, ESPORTS_KEYWORDS] : undefined,
   };
 }
 
@@ -195,18 +193,22 @@ const SOURCES = [
   // own (EWN, IOL, ITWeb, Mail & Guardian, TechCentral, Pulse NG, Standard
   // Kenya, Capital FM …). Each item is credited to its real publisher; the
   // query name goes in `via`. `when:14d` keeps results recent.
+  // [query, region, filter]
+  //   filter "africa+esports": headline must name an African place/org AND an
+  //     esports word (broad queries return lots of off-topic WEC/IESF news)
+  //   filter null: query is specific enough on its own
   ...[
-    ["esports South Africa", "sa", true],
-    ["Mettlestate", "sa", false],
-    ["ACGL esports", "sa", false],
-    ["\"Varsity Esports\"", "sa", false],
-    ["\"Rage Expo\" OR \"Comic Con Africa\" esports", "sa", false],
-    ["\"African esports\" OR \"esports in Africa\"", "africa", false],
-    ["Carry1st esports OR \"Carry1st Africa Cup\"", "africa", false],
-    ["esports Nigeria", "africa", true],
-    ["esports Kenya", "africa", true],
-    ["esports Egypt OR Morocco OR Tunisia OR Ghana", "africa", true],
-  ].map(([q, region, needsEsportsWord]) => googleNews(q, region, needsEsportsWord)),
+    ["esports South Africa", "sa", "africa+esports"],
+    ["Mettlestate", "sa", null],
+    ["ACGL esports", "sa", null],
+    ["\"Varsity Esports\" South Africa", "sa", null],
+    ["\"rAge\" esports South Africa", "sa", null],
+    ["\"African esports\" OR \"esports in Africa\"", "africa", null],
+    ["Carry1st esports OR \"Carry1st Africa Cup\"", "africa", null],
+    ["esports Nigeria", "africa", "africa+esports"],
+    ["esports Kenya", "africa", "africa+esports"],
+    ["esports Egypt OR Morocco OR Tunisia OR Ghana", "africa", "africa+esports"],
+  ].map(([q, region, filter]) => googleNews(q, region, filter)),
 
   // ─── FEDERATIONS ───────────────────────────────────────────────────────
   { url: "https://esportscommentator.blogspot.com/feeds/posts/default",
