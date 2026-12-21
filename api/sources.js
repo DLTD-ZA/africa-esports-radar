@@ -169,6 +169,19 @@ const SOURCES = [
     category: "news", region: "africa", games: ["general"],
     keywords: ESPORTS_KEYWORDS },
 
+  // Evetech's EveZone blog: mostly buying guides, but also monthly SA
+  // tournament market data (CS2, Valorant) and SA esports explainers.
+  { url: "https://evezone.evetech.co.za/rss.xml",
+    source: "EveZone (Evetech)", platform: "Web",
+    category: "news", region: "sa", games: ["general"],
+    keywords: ESPORTS_KEYWORDS },
+
+  // Varsity Sports (Wix blog): Varsity Esports university league.
+  { url: "https://www.varsitysportssa.com/blog-feed.xml",
+    source: "Varsity Sports SA", platform: "Web",
+    category: "news", region: "sa", games: ["multiple"],
+    keywords: ESPORTS_KEYWORDS },
+
   // ─── GOOGLE NEWS SEARCH FEEDS ─────────────────────────────────────────
   // One RSS feed per query. Catches mainstream outlets with no feed of their
   // own (EWN, IOL, ITWeb, Mail & Guardian, TechCentral, Pulse NG, Standard
@@ -189,6 +202,13 @@ const SOURCES = [
     ["esports Nigeria", "africa", "africa+esports"],
     ["esports Kenya", "africa", "africa+esports"],
     ["esports Egypt OR Morocco OR Tunisia OR Ghana", "africa", "africa+esports"],
+    // Per-game SA searches (headline must name SA/Africa AND a game/esports word)
+    ["\"Counter-Strike\" OR CS2 OR \"Dota 2\" \"South Africa\"", "sa", "africa+esports"],
+    ["\"League of Legends\" OR Valorant OR \"Mobile Legends\" OR MLBB \"South Africa\"", "sa", "africa+esports"],
+    ["eFootball OR eDiski OR \"EA FC\" OR FIFAe \"South Africa\"", "sa", "africa+esports"],
+    ["Tekken OR \"Street Fighter\" OR \"Rocket League\" \"South Africa\"", "sa", "africa+esports"],
+    ["\"MTN Shift\" OR \"Red Bull\" gaming South Africa", "sa", "africa+esports"],
+    ["\"Esports Nations Cup\" Africa", "africa", null],
   ].map(([q, region, filter]) => googleNews(q, region, filter)),
 
   // ─── FEDERATIONS ───────────────────────────────────────────────────────
